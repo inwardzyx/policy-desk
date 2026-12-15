@@ -58,7 +58,7 @@
 
 <h3>AI 发布门禁平台<span class="when">2026.11</span></h3>
 <div class="stack">Spring Boot 3、Python、MySQL、Redis Streams、Docker Compose、GitHub Actions</div>
-<div class="lead">这个平台现在管着上一个项目背后的 prompt 版本：改 prompt 或换模型时自动跑评测，不过闸就回滚。面向 Prompt 与模型变更的发布流程：配置存版本、灰度发布、自动跑评测、不达标自动回滚。</div>
+<div class="lead">这个平台现在管着上一个项目背后的 prompt 版本：配置存版本、灰度发布，改 prompt 或换模型时自动跑评测，不达标就回滚。</div>
 <ul>
   <li><b>服务拆分：</b>三个 Spring Boot 服务分别负责配置、发布和门禁，另写一个 Python 评测执行器；发布前先校验版本存在，校验不通过就拒绝发布。</li>
   <li><b>并发与去重：</b>版本号用单独的发号器表分配，30 个并发请求下没有重号；状态修改用版本号乐观锁，过期请求返回 409；发布事件先写本地消息表，再投递到 Redis Streams，消费端按事件 ID 唯一索引去重，同一事件投 100 次只建 1 个任务。</li>
