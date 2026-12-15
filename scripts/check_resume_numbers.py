@@ -237,8 +237,18 @@ def main() -> int:
         print("SKIP noisy-neighbor（外部仓库不在）")
 
     if loop is not None:
-        if f"range({loop.split('（')[0]})" not in plain:
-            problems.append(f"循环写法：简历里没写 `for rnd in range({loop.split('（')[0]})` —— 与代码不一致")
+        # 两种写法都认，但都对着代码验：代码写法逐字比变量名；平实写法比 MAX_ROUNDS 的值。
+        # 2026-12-15：HR 说"AI 味重"，把代码片段改成了"最多 6 轮"，所以要接受后者，
+        # 但不能因此把这条检查放空 —— 两种都不匹配就 still 报错。
+        var = loop.split("（")[0]
+        rounds = (loop.split("默认 ")[1].split(" 轮")[0]) if "默认 " in loop else "?"
+        if f"range({var})" in plain:
+            pass
+        elif re.search(rf"最多\s*{re.escape(rounds)}\s*轮", plain):
+            pass
+        else:
+            problems.append(
+                f"循环写法：简历里既没有 `for rnd in range({var})`，也没有「最多 {rounds} 轮」 —— 与代码不一致")
     else:
         print("SKIP 循环写法（同上）")
 
