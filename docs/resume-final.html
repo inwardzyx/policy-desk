@@ -10,21 +10,21 @@
   html, body {
     margin: 0; color: var(--ink);
     font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
-    font-size: 10pt; line-height: 1.62;
+    font-size: 10pt; line-height: 1.52;
   }
   h1 { font-size: 19pt; margin: 0 0 1.2mm; letter-spacing: 1px; font-weight: 700; }
   .intent { font-size: 10.4pt; color: var(--accent); font-weight: 600; margin: 0 0 1.2mm; }
   .contact { font-size: 9.4pt; color: var(--muted); line-height: 1.55; }
   h2 {
     font-size: 11pt; color: var(--accent); border-bottom: 1px solid var(--line);
-    margin: 3.8mm 0 1.8mm; padding-bottom: 1.0mm; font-weight: 600;
+    margin: 3.2mm 0 1.5mm; padding-bottom: 0.9mm; font-weight: 600;
   }
-  h3 { font-size: 10.4pt; margin: 2.4mm 0 0.8mm; font-weight: 600; }
+  h3 { font-size: 10.4pt; margin: 1.8mm 0 0.7mm; font-weight: 600; }
   .when { float: right; font-weight: 400; color: var(--muted); font-size: 9.2pt; }
   .lead { margin: 0 0 0.8mm; color: #333; }
   .stack { font-size: 9pt; color: var(--muted); margin: 0 0 1.2mm; }
   ul { margin: 0 0 1.2mm; padding-left: 5mm; }
-  li { margin: 0 0 1.45mm; }
+  li { margin: 0 0 1.15mm; }
   b { font-weight: 600; }
   a { color: var(--accent); text-decoration: underline; text-underline-offset: 1.5px; }
   .kv { margin: 0 0 0.9mm; }
@@ -48,15 +48,16 @@
 <div class="stack">Vue 3 / TypeScript、Spring Boot 3、Python、FastAPI、MySQL、Redis、Docker Compose</div>
 <div class="lead">面向学校规章制度的问答系统：模型自己决定检索几步，回答附原文条款，查不到就明确说不知道。</div>
 <ul>
-  <li><b>Agent 循环与工具调用：</b>手写循环，最多 6 轮，模型选择工具、执行并读取结果；工具通过 MCP 协议调用，参数按 schema 校验，超时、参数、权限错误分开处理。</li>
-  <li><b>检索与拒答：</b>向量检索 + BM25 + RRF 融合 + 精排；拒答以原问题的检索结果为准，改写后命中无关条款也不推翻，修复后拒答从 26/61 提升到 40/61。</li>
+  <li><b>Agent 循环与工具调用：</b>手写循环，最多 6 轮，模型选择工具、执行并读取结果；工具通过 MCP 协议调用，参数按 schema 校验，超时、参数、权限错误分开处理。另挂了一个受限执行工具：容器内跑代码，断网、只读、限内存，四类越界都实测拦截过，默认关着。</li>
+  <li><b>检索与上下文：</b>向量检索 + BM25 + RRF 融合 + 精排；上下文按层拼装、带 token 预算，超预算时显式收尾、不做静默截断；回答以 SSE 流式穿过 FastAPI 与 Spring Boot 两层。</li>
+  <li><b>拒答与权限：</b>拒答以原问题的检索结果为准，改写后命中无关条款也不推翻，修复后拒答从 26/61 提升到 40/61；按角色过滤可见条款（HR 能查薪酬补贴，普通员工不能），权限在入口解析一次，下游只认 ACL。</li>
   <li><b>评测：</b>在 105 题盲出独立集上评测，报出 gold 条款命中 42/44、拒答 40/61，与同刻的直答接口持平；另有 9 个场景套件 / 156 条场景用例。</li>
   <li><b>并发问题：</b>一个租户 48 并发时，其他用户 p95 从 39ms 升到 292ms（+652%）；先试了限并发和加 4 个 worker，后者反而升到 +845%，最后定位到被拒绝的请求占满事件循环，用总量控制和入口限流降到 +179%。</li>
 </ul>
 
 <h3>AI 发布门禁平台<span class="when">2026.11</span></h3>
 <div class="stack">Spring Boot 3、Python、MySQL、Redis Streams、Docker Compose、GitHub Actions</div>
-<div class="lead">面向 Prompt 与模型变更的发布流程：配置存版本、灰度发布、自动跑评测、不达标自动回滚。</div>
+<div class="lead">这个平台现在管着上一个项目背后的 prompt 版本：改 prompt 或换模型时自动跑评测，不过闸就回滚。面向 Prompt 与模型变更的发布流程：配置存版本、灰度发布、自动跑评测、不达标自动回滚。</div>
 <ul>
   <li><b>服务拆分：</b>三个 Spring Boot 服务分别负责配置、发布和门禁，另写一个 Python 评测执行器；发布前先校验版本存在，校验不通过就拒绝发布。</li>
   <li><b>并发与去重：</b>版本号用单独的发号器表分配，30 个并发请求下没有重号；状态修改用版本号乐观锁，过期请求返回 409；发布事件先写本地消息表，再投递到 Redis Streams，消费端按事件 ID 唯一索引去重，同一事件投 100 次只建 1 个任务。</li>
@@ -72,7 +73,7 @@
 <div class="kv"><b>工具：</b>Git、GitHub Actions、Vue 3</div>
 
 <h2>自我评价</h2>
-<div class="lead">在读软件工程，方向是 LLM 应用。能独立完成从需求到上线的小型系统，习惯先量数据再改，遇到问题会追到根因并记录下来。项目代码与设计文档都在 GitHub 上，结论可以按仓库复现。</div>
+<div class="lead">在读软件工程，方向是 LLM 应用。能独立完成从需求到上线的完整系统，习惯先量数据再改，遇到问题会追到根因并记录下来。项目代码与设计文档都在 GitHub 上，结论可以按仓库复现。</div>
 
 </body>
 </html>
